@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Show earbud taps live. Only watches: it never starts or ends a call.
+"""Show live what the earbuds send, and which action it would run. Only watches: it never starts or ends a call.
 
 Usage: python3 live_check.py [seconds]
 """
@@ -11,6 +11,9 @@ import subprocess
 import sys
 import time
 
+import settings
+from double_tap_claude import COMMAND
+
 EVENT = struct.Struct("llHHi")
 
 
@@ -19,6 +22,8 @@ def say(*words):
 
 
 def main():
+    chosen = settings.load()
+    button_names = {name + " (AVRCP)" for name in chosen["earbuds"]["names"]}
     end = time.monotonic() + (float(sys.argv[1]) if len(sys.argv) > 1 else 60)
     watch = selectors.DefaultSelector()
     log = subprocess.Popen(
@@ -32,7 +37,7 @@ def main():
     watch.register(bus.stdout.fileno(), selectors.EVENT_READ, "bus")
     for path in glob.glob("/sys/class/input/event*/device/name"):
         with open(path) as f:
-            if f.read().strip() == "OnePlus Nord Buds 2 (AVRCP)":
+            if f.read().strip() in button_names:
                 buttons = os.open("/dev/input/" + path.split("/")[4], os.O_RDONLY)
                 watch.register(buttons, selectors.EVENT_READ, "buttons")
     say("Watching for taps.")
@@ -43,10 +48,11 @@ def main():
                 if not data:
                     watch.unregister(key.fd)
                 elif key.data == "log":
-                    if b"AT+BVRA=1" in data:
-                        say("DOUBLE TAP (outside a call)")
-                    if b"AT+CHUP" in data:
-                        say("DOUBLE TAP (during a call)")
+                    for line in data.decode("utf-8", "replace").splitlines():
+                        found = COMMAND.search(line)
+                        if found:
+                            action = chosen["gestures"].get(found.group(1), "not used")
+                            say("HEADSET COMMAND", found.group(1), "->", action)
                 elif key.data == "bus":
                     if any(b"member=" + n in data for n in (b"Play", b"Pause")):
                         say("SINGLE TAP (sent to the open media player)")
