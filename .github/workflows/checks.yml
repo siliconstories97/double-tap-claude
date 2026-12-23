@@ -1,0 +1,44 @@
+# Runs on GitHub for every pull request and every push to main. By then the
+# files are already public, so this is a second look. The hooks in .githooks
+# are what stop private information before it leaves your computer.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Python files are valid
+        run: python3 -m py_compile ./*.py checks/*.py
+
+      - name: The public check itself works
+        run: python3 checks/test_check_public.py
+
+      - name: Nothing private in the files or their history
+        run: |
+          python3 checks/check_public.py
+          python3 checks/check_public.py --history
+
+      - name: Secrets scan (gitleaks, pinned and checked)
+        env:
+          VERSION: "8.30.1"
+          SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          curl -sSfLo /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  /tmp/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks git --no-banner --redact .
