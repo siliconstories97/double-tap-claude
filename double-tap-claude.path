@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for the OnePlus Nord Buds 2 when an input device appears
+
+[Path]
+# Bluetooth earbuds show up here when they connect.
+PathChanged=/dev/input
+
+[Install]
+WantedBy=default.target

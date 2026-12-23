@@ -1,2 +1,74 @@
-# double-tap-claude
-Double-tap your earbuds to start or end a voice call in the Claude desktop app on a Raspberry Pi (unofficial)
+# Double Tap Claude
+
+Double-tap your earbuds to start a voice call in the Claude desktop app, and
+double-tap again to end it.
+
+This is an unofficial personal project. It is not made or supported by Anthropic. It has been tested
+on one setup only: a Raspberry Pi 5 with Raspberry Pi OS (labwc desktop),
+OnePlus Nord Buds 2, and the Claude app in its dark theme on a 1920x1080 screen.
+
+## How it works
+
+1. A double tap travels over the earbuds' headset link. Outside a call it says
+   "wake the assistant" (`AT+BVRA=1`). During a call it says "hang up" (`AT+CHUP`).
+2. The Pi's sound service, WirePlumber, writes both in the system log.
+   `double_tap_claude.py` follows that log.
+3. The script brings the Claude window to the front, takes a picture of the
+   screen in memory, finds the call button in it, and clicks it.
+
+Single taps are left alone, so they still play and pause music.
+
+## Good to know
+
+- **Starting a call turns on the microphone.** Anyone who double-taps your
+  connected earbuds can start one.
+- The call goes to whichever chat is open, and its message box must be empty.
+- The screen pictures stay on the computer and are never saved.
+- If the button looks different (an app update, another theme or zoom level),
+  replace the pictures in `buttons/`.
+
+## Files
+
+- `double_tap_claude.py`: waits for a double tap. It stops when the earbuds disconnect.
+- `find_button.py`: finds the call button by its picture in `buttons/`.
+- `desktop.py`: brings Claude to the front and clicks the button.
+- `live_check.py`: shows taps as they arrive, and does nothing else.
+- `double-tap-claude.path` and `double-tap-claude.service`: start the script when the earbuds connect.
+- `claude-at-startup.desktop`: optional, opens Claude when the desktop starts.
+
+## Use it
+
+It needs Python 3 with `dbus`, `gi`, `numpy` and `PIL`, plus `grim` and `pw-dump`.
+Put this folder at `~/projects/double-tap-claude`. For other earbuds, change `BUDS_NAME`
+in `double_tap_claude.py`.
+
+Turn it on:
+
+    systemctl --user enable --now ~/projects/double-tap-claude/double-tap-claude.path ~/projects/double-tap-claude/double-tap-claude.service
+
+Turn it off:
+
+    systemctl --user disable --now double-tap-claude.path double-tap-claude.service
+
+See what it did:
+
+    systemctl --user status double-tap-claude.service -n 20
+
+To open Claude when the desktop starts, copy `claude-at-startup.desktop` into
+`~/.config/autostart/`. Delete that copy to turn it off.
+
+## Keep private information out
+
+This repository is public, so `checks/check_public.py` looks for passwords, keys,
+emails, IP and Bluetooth addresses, home folder paths, screenshots and more.
+Turn it on once in each copy you work in:
+
+    git config core.hooksPath .githooks
+
+It then runs before every commit and every push, and stops them if it finds
+something. GitHub runs it again on every pull request. No check finds
+everything, so still read your changes before you publish them.
+
+## Licence
+
+MIT, see `LICENSE`.
