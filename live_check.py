@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Show live what the earbuds send, and which action it would run. Only watches: it never starts or ends a call.
+"""Show live what the earbuds send, and which action it would run. Only
+watches: it never starts or ends a call.
 
 Usage: python3 live_check.py [seconds]
 """
