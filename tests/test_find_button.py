@@ -1,6 +1,7 @@
 """Tests for find_button.py, using made-up screens instead of real pictures."""
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -26,6 +27,37 @@ def screen(*placed):
 
 
 class Finding(unittest.TestCase):
+    def setUp(self):
+        fb.last_seen.clear()
+
+    def test_looks_in_the_same_place_first(self):
+        shown = screen((button("end"), (300, 200)))
+        with mock.patch.object(fb, "take_picture", return_value=shown):
+            first = fb.find_on_screen("end")
+            with mock.patch.object(fb, "find", wraps=fb.find) as find:
+                self.assertEqual(fb.find_on_screen("end"), first)
+        self.assertEqual(find.call_count, 1)
+        self.assertLess(find.call_args.args[0].width, 100)
+
+    def test_finds_a_button_that_moved_even_to_the_edge(self):
+        item = button("end")
+        for where in ((300, 200), (10, 20), (0, 0), (640 - item.width, 480 - item.height)):
+            with self.subTest(where), \
+                    mock.patch.object(fb, "take_picture", return_value=screen((item, where))):
+                x, y = fb.find_on_screen("end")[:2]
+                self.assertEqual((x, y), (where[0] + item.width // 2, where[1] + item.height // 2))
+
+    def test_tries_every_picture_of_a_button(self):
+        shown = screen((button("end"), (300, 200)))
+        middle = 300 + button("end").width // 2
+        with tempfile.TemporaryDirectory() as folder:
+            os.mkdir(os.path.join(folder, "buttons"))
+            button("start").save(os.path.join(folder, "buttons", "talk.png"))
+            button("end").save(os.path.join(folder, "buttons", "talk-light.png"))
+            with mock.patch.object(fb, "HERE", folder), \
+                    mock.patch.object(fb, "take_picture", return_value=shown):
+                self.assertEqual(fb.find_on_screen("talk")[0], middle)
+
     def test_finds_each_button_and_clicks_inside_it(self):
         for name in ("start", "end"):
             with self.subTest(name):

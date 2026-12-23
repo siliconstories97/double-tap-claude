@@ -1,11 +1,15 @@
 [Unit]
-Description=Double-tap the OnePlus Nord Buds 2 to start or end a Claude voice call
+Description=Double-tap your earbuds to start or end a Claude voice call
 # Several devices can appear at once, so do not count quick starts as a fault.
 StartLimitIntervalSec=0
 
 [Service]
 WorkingDirectory=%h/projects/double-tap-claude
 ExecStart=/usr/bin/python3 %h/projects/double-tap-claude/double_tap_claude.py
+# Start again if the script fails, but not after a mistake in the settings (2).
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=2
 
 [Install]
 WantedBy=default.target

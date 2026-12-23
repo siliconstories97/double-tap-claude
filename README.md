@@ -25,11 +25,15 @@ Single taps are left alone, so they still play and pause music.
 - The call goes to whichever chat is open, and its message box must be empty.
 - The screen pictures stay on the computer and are never saved.
 - If the button looks different (an app update, another theme or zoom level),
-  replace the pictures in `buttons/`.
+  replace the pictures in `buttons/`, or add another one beside them, such as
+  `buttons/start-light.png`. All pictures of a button are tried.
 
 ## Files
 
-- `double_tap_claude.py`: waits for a double tap. It stops when the earbuds disconnect.
+- `double_tap_claude.py`: turns what the earbuds send into actions. It stops when they disconnect.
+- `actions.py`: what a gesture can do, such as starting or ending a call.
+- `settings.toml`: your earbuds' names, and which gesture runs which action.
+- `settings.py`: reads the settings.
 - `find_button.py`: finds the call button by its picture in `buttons/`.
 - `desktop.py`: brings Claude to the front and clicks the button.
 - `live_check.py`: shows taps as they arrive, and does nothing else.
@@ -39,8 +43,7 @@ Single taps are left alone, so they still play and pause music.
 ## Use it
 
 It needs Python 3 with `dbus`, `gi`, `numpy` and `PIL`, plus `grim` and `pw-dump`.
-Put this folder at `~/projects/double-tap-claude`. For other earbuds, change `BUDS_NAME`
-in `double_tap_claude.py`.
+Put this folder at `~/projects/double-tap-claude`. For other earbuds, see "Change it" below.
 
 Turn it on:
 
@@ -56,6 +59,16 @@ See what it did:
 
 To open Claude when the desktop starts, copy `claude-at-startup.desktop` into
 `~/.config/autostart/`. Delete that copy to turn it off.
+
+## Change it
+
+**Your own settings:** copy `settings.toml` to `~/.config/double-tap-claude.toml`
+and edit the copy. You can name other earbuds there, or give a gesture another
+action. `python3 live_check.py` shows what your earbuds send.
+
+**A new action:** write a function in `actions.py`, add it to `ACTIONS` at the
+bottom, and use its name in the settings. To click another button, save its
+picture as `buttons/name.png` and call `click_button("name")`.
 
 ## Keep private information out
 

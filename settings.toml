@@ -1,0 +1,20 @@
+# Double Tap Claude settings.
+# To change something, copy this file to ~/.config/double-tap-claude.toml and
+# edit the copy, so that updates never overwrite your changes. Anything you
+# leave out of the copy keeps the value from here.
+
+[earbuds]
+# The names your earbuds show in the Bluetooth menu. The script runs while any
+# of them is connected.
+names = ["OnePlus Nord Buds 2"]
+
+[gestures]
+# What the earbuds send, and which action it runs. The actions are listed at
+# the bottom of actions.py. "none" does nothing.
+# live_check.py shows what your earbuds send.
+"BVRA=1" = "start-call"   # double tap outside a call: "wake the assistant"
+"CHUP" = "end-call"       # double tap during a call: "hang up"
+
+[timing]
+settle = 5     # seconds to ignore taps just after the earbuds connect
+cooldown = 5   # seconds to ignore taps after one was used
