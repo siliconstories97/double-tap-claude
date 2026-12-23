@@ -69,6 +69,20 @@ It then runs before every commit and every push, and stops them if it finds
 something. GitHub runs it again on every pull request. No check finds
 everything, so still read your changes before you publish them.
 
+## Checks on every pull request
+
+GitHub runs these before a change is merged:
+
+- **Private info:** the check above, plus the gitleaks secrets scan.
+- **Tests:** the script's tests in `tests/`. They use made-up taps, screens and
+  calls, so they never click anything or start a call.
+- **Code quality:** ruff for Python, shellcheck for the hooks, actionlint for the workflow.
+- **Security:** bandit and CodeQL look for risky code.
+
+Run the tests yourself:
+
+    python3 -m unittest discover -s tests
+
 ## Licence
 
 MIT, see `LICENSE`.

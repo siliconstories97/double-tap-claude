@@ -1,0 +1,5 @@
+line-length = 110
+
+[lint]
+# Mistakes (E, F, W), likely bugs (B), and import order (I).
+select = ["E", "F", "W", "B", "I"]

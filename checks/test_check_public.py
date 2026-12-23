@@ -42,7 +42,7 @@ class Files(unittest.TestCase):
                 self.assertNotIn(fake, " ".join(found))
 
     def test_normal_text_passes(self):
-        text = b"python3 1.2.3 at 12:30:45, noreply@github.com, ~/projects, 127.0.0.1\n"
+        text = b"python3 1.2.3 at 12:30:45, noreply@github.com, ~/projects, 127.0.0.1, tool==1.7.12.25\n"
         self.assertEqual(c.check_file("a.py", text, c.compiled()), [])
 
     def test_secret_files_and_unreadable_files(self):

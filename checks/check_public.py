@@ -42,7 +42,7 @@ PATTERNS = [
     ("an email address",
      r"(?i)\b(?!noreply@|[\w.+-]+@users\.noreply\.github\.com)"
      r"[\w.%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.(?!service\b|socket\b|path\b)[a-z]{2,}\b"),
-    ("an IP address", r"\b(?!127\.0\.0\.1\b|0\.0\.0\.0\b)(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}"
+    ("an IP address", r"(?<!==)\b(?!127\.0\.0\.1\b|0\.0\.0\.0\b)(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}"
                       r"(?:25[0-5]|2[0-4]\d|1?\d?\d)\b"),
     ("a Bluetooth or network hardware address",
      r"(?i)(?<![0-9a-f])[0-9a-f]{2}([:_-])[0-9a-f]{2}(\1[0-9a-f]{2}){4}(?![0-9a-f])"),

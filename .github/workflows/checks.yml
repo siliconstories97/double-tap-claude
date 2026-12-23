@@ -1,38 +1,40 @@
-# Runs on GitHub for every pull request and every push to main. By then the
-# files are already public, so this is a second look. The hooks in .githooks
-# are what stop private information before it leaves your computer.
+# Runs on GitHub for every pull request and every push to main.
+#   private info  nothing private in the files or their history
+#   tests         the script's own tests, on made-up taps, screens and calls
+#   code quality  ruff (Python), shellcheck (hooks), actionlint (this file)
+#   security      bandit looks for risky Python, CodeQL looks deeper
+# For private info this is only a second look, because the files are already
+# public by now. The hooks in .githooks stop it before it leaves your computer.
+# Actions and tools are pinned to exact versions, so they can't change unseen.
 name: Checks
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays too, because the scanners learn new problems
 
 permissions:
   contents: read
 
 jobs:
-  check:
+  private-info:
+    name: Private info
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Python files are valid
-        run: python3 -m py_compile ./*.py checks/*.py
-
-      - name: The public check itself works
+      - name: The private-information check works
         run: python3 checks/test_check_public.py
-
       - name: Nothing private in the files or their history
         run: |
           python3 checks/check_public.py
           python3 checks/check_public.py --history
-
-      - name: Secrets scan (gitleaks, pinned and checked)
+      - name: Secrets scan (gitleaks)
         env:
           VERSION: "8.30.1"
           SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
@@ -42,3 +44,59 @@ jobs:
           echo "${SHA256}  /tmp/gitleaks.tar.gz" | sha256sum --check
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           /tmp/gitleaks git --no-banner --redact .
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install what the script needs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-dbus python3-gi python3-numpy python3-pil
+      - name: Run the tests
+        run: /usr/bin/python3 -m unittest discover -s tests -v
+      - name: The start-up files are valid
+        run: |
+          mkdir -p ~/projects
+          ln -s "$PWD" ~/projects/double-tap-claude
+          systemd-analyze --user verify ./double-tap-claude.service ./double-tap-claude.path
+
+  code-quality:
+    name: Code quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Python mistakes (ruff)
+        run: pipx run ruff==0.17.8 check --output-format=github .
+      - name: Hook mistakes (shellcheck)
+        run: shellcheck .githooks/*
+      - name: Workflow mistakes (actionlint)
+        run: pipx run --spec actionlint-py==1.7.12.25 actionlint
+
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write   # so CodeQL can list what it finds
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Risky Python (bandit, medium and high)
+        run: pipx run bandit==1.9.4 -r . -x ./tests,./checks/test_check_public.py -ll
+      - name: Set up the deeper scan (CodeQL)
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: python, actions
+          queries: security-extended
+      - name: Run the deeper scan (CodeQL)
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
